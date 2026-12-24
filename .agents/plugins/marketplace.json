@@ -1,0 +1,17 @@
+{
+  "name": "mailpqe",
+  "plugins": [
+    {
+      "name": "mailpqe",
+      "source": {
+        "source": "local",
+        "path": "./plugins/openai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

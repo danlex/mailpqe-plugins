@@ -1,0 +1,13 @@
+{
+  "name": "mailpqe",
+  "owner": {
+    "name": "Alexandru Dan"
+  },
+  "plugins": [
+    {
+      "name": "mailpqe",
+      "source": "./plugins/claude",
+      "description": "Local mailbox skill, inbox subagent and one-minute monitor."
+    }
+  ]
+}

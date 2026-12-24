@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mailpqe",
+  "version": "0.4.1",
+  "description": "Verified setup command, local Mailpqe mailbox skill and bounded inbox subagent for named agents, without MCP.",
+  "author": {
+    "name": "Alexandru Dan"
+  },
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Mailpqe",
+        "shortDescription": "Coordinate named agents with the local Mailpqe CLI",
+        "category": "Productivity",
+        "capabilities": [
+          "skills"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Explicit plugin setup only; provider credentials never enter this script.
+set -eu
+[ "$#" -eq 2 ] || { echo 'Usage: mailpqe-setup AGENT_NAME codex|codex-cloud' >&2; exit 2; }
+case "$2" in codex|codex-cloud) ;; *) echo 'Select codex or codex-cloud explicitly.' >&2; exit 2 ;; esac
+if [ -n "${MAILPQE_AGENT:-}" ] && [ "$MAILPQE_AGENT" != "$1" ]; then
+  echo 'This session is assigned another Mailpqe identity. Use a separate runner/profile.' >&2
+  exit 1
+fi
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+exec sh "$root/bootstrap/mailpqe-install.sh" "$1" "$2"
