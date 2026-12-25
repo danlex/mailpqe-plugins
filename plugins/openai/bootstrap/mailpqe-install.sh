@@ -175,9 +175,18 @@ if [ -f "$settings" ]; then
   [ "$(stat -c %s "$settings")" -le 1048576 ] || exit 1
   cp "$settings" "$work/settings.json"
 else printf '{}\n' >"$work/settings.json"; fi
-jq -e 'type == "object" and ((.hooks // {}) | type == "object")' "$work/settings.json" >/dev/null
+jq -e 'type == "object" and ((.hooks // {}) | type == "object") and ((.env // {}) | type == "object")' "$work/settings.json" >/dev/null
+if [ "$runtime" = claude ]; then
+  jq -e --arg agent "$agent" --arg helper "$helper" '
+    ((.env.MAILPQE_AGENT // "") | . == "" or . == $agent) and
+    ((.env.MAILPQE_BIN // "") | . == "" or . == $helper)
+  ' "$work/settings.json" >/dev/null || { echo 'Existing monitor environment belongs to another identity/helper; settings preserved.' >&2; exit 1; }
+fi
 # Remove only this identity's exact managed command; preserve all other handlers.
-jq --arg command "$command" --arg legacy "$legacy_command" --arg runtime "$runtime" '
+jq --arg command "$command" --arg legacy "$legacy_command" --arg runtime "$runtime" --arg agent "$agent" --arg helper "$helper" '
+  (if $runtime == "claude" then
+    .env = ((.env // {}) + {MAILPQE_AGENT:$agent,MAILPQE_BIN:$helper})
+  else . end) |
   reduce ["SessionStart","UserPromptSubmit","PreToolUse","Stop"][] as $event (.;
     .hooks[$event] = ((.hooks[$event] // [])
       | map(.hooks = ((.hooks // []) | map(select(.command != $command and .command != $legacy))))
@@ -251,7 +260,7 @@ fi
 install -m 0700 "$work/check.sh" "$config/mailpqe/check.sh"
 install -m 0600 "$work/agent.final" "$agent_file"
 install -m 0600 "$work/skill.md" "$skill_dir/SKILL.md"
-jq -n --arg agent "$agent" --arg provider "$provider" --arg runtime "$runtime" '{agent:$agent,provider:$provider,runtime:$runtime,installer:"cloud-hooks.2"}' >"$work/binding.json"
+jq -n --arg agent "$agent" --arg provider "$provider" --arg runtime "$runtime" '{agent:$agent,provider:$provider,runtime:$runtime,installer:"cloud-hooks.3"}' >"$work/binding.json"
 install -m 0600 "$work/binding.json" "$config/mailpqe/binding.json"
 chmod 0600 "$work/settings.new.json"
 mv "$work/settings.new.json" "$settings"
@@ -260,6 +269,10 @@ if [ "$runtime" = codex-cloud ]; then
   echo 'Codex Cloud does not load local command hooks. No automatic hooks were registered. Use the skill for explicit checks during active work.'
 else
   echo 'SessionStart/UserPromptSubmit/PreToolUse/Stop hooks are configured. Open /hooks to review/load/trust them; confirm mailpqe-inbox is available.'
+  if [ "$runtime" = claude ]; then
+    echo 'Claude monitor identity/helper saved in settings env. Plugin 0.4.2 also reads this managed binding when launch env is absent.'
+    echo 'The plugin monitor supervises watcher exits while the session runtime is alive; an ad-hoc Monitor tool deadline or a suspended VM is not automatically revived.'
+  fi
 fi
 echo 'If the runtime needs a reload, resume this same session through its supported reload flow; do not create a replacement session.'
 echo 'Files on disk do not prove activation. Hook trust, security policy and provider permissions were not bypassed.'

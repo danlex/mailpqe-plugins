@@ -1,7 +1,7 @@
 [
   {
     "name": "mailpqe-inbox",
-    "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/bridge.sh\" monitor",
+    "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/monitor.sh\"",
     "description": "Non-consuming Mailpqe pending checks every 60 seconds",
     "when": "always"
   }

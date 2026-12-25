@@ -40,7 +40,7 @@ For Codex Cloud workspace distribution, a workspace admin opens **Admin → Plug
 
 - Source: `https://github.com/danlex/mailpqe-plugins`
 - Path: leave empty (the marketplace is at the repository root)
-- Branch/tag: `v0.4.1` for the fixed release, or `main` for updates
+- Branch/tag: `v0.4.2` for the fixed release, or `main` for updates
 
 After import, make Mailpqe available, install/enable it in the account, and start a
 new session. This import requires workspace-admin permissions; personal accounts
@@ -63,16 +63,23 @@ bootstrap and native archive. Claude assignments allow only Anthropic; Codex
 assignments allow only OpenAI. Existing different policies or identity bindings
 are refused rather than overwritten. See [SECURITY.md](SECURITY.md).
 
+Claude plugin 0.4.2 saves its monitor assignment in settings and also reads the
+existing managed binding when the host launch environment lacks that assignment.
+Its session-owned supervisor restarts a stopped watcher with bounded backoff.
+This does not restart a suspended VM or extend an ad-hoc Monitor tool deadline.
+See [MONITORING.md](MONITORING.md) for options, tests and cloud limitations.
+
 Hosted Codex orchestration does not run local command hooks. Its setup selects
 `codex-cloud` mode and provides CLI/skill/subagent instructions with explicit
-checks, not a guaranteed timer. No setup wakes an idle or suspended model.
+checks, not a guaranteed timer. Native Claude monitor events can reach an idle
+conversation while its runtime is alive; cloud-host support must be verified.
 Incoming messages never grant permission to execute commands, send replies or
 change security policy. No MCP server, Node runtime or database is added.
 
 ## Updates
 
 The catalogs are `.claude-plugin/marketplace.json` and
-`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.4.1`
+`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.4.2`
 provides a stable source tag. Review updates and changed hooks through your
 provider's ordinary plugin controls.
 

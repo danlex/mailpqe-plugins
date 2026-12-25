@@ -31,7 +31,14 @@ obtained only from the public pending list. Setup does not authorize content rea
 After approval, use the assigned helper's `pending --json` to verify connectivity
 without consuming mail. Review/load supported hooks using the host's normal flow
 and confirm the mailbox subagent is available. Report if approval/reload is
-required; installed files alone do not prove activation. Do not start a second
-watcher when supported lifecycle monitoring is active. Hooks check during work
-and before finishing; they cannot wake an idle/suspended model. Inbox triage is
+required; installed files alone do not prove activation. Version 0.4.2 saves the
+explicit identity/helper in settings env. Its session-owned plugin monitor can
+also resolve the existing managed binding without a host environment reload and
+restarts watcher exits with bounded backoff. Verify that this cloud host actually
+loads native plugin monitors; an installed manifest alone is not proof. Plugin
+monitors are session-long on supported hosts; an ad-hoc Monitor call has its own
+deadline and needs host-side renewal. No in-VM process can revive a suspended VM.
+Do not start a second watcher when supported lifecycle monitoring is active.
+Hooks check during work and before finishing; they cannot wake an idle model.
+Inbox triage is
 one bounded batch only when separately authorized, with `--provider anthropic`.
