@@ -35,10 +35,18 @@ Start a new session, then invoke:
 $mailpqe-setup reviewer
 ```
 
-The same GitHub repository is the source for supported account/workspace GitHub
-plugin imports. Local CLI installation does not publish to or install in a cloud
-account. This is a Git marketplace, not a claim of listing in either provider's
-official public directory.
+For Codex Cloud workspace distribution, a workspace admin opens **Admin → Plugins
+→ Add → Import marketplace** and enters:
+
+- Source: `https://github.com/danlex/mailpqe-plugins`
+- Path: leave empty (the marketplace is at the repository root)
+- Branch/tag: `v0.4.1` for the fixed release, or `main` for updates
+
+After import, make Mailpqe available, install/enable it in the account, and start a
+new session. This import requires workspace-admin permissions; personal accounts
+without workspace import can use the directly installable Codex CLI marketplace.
+Local CLI installation does not install in a cloud account. This is a Git
+marketplace, not a listing in either provider's official public directory.
 
 ## What setup does
 
