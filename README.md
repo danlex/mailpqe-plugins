@@ -40,7 +40,7 @@ For Codex Cloud workspace distribution, a workspace admin opens **Admin → Plug
 
 - Source: `https://github.com/danlex/mailpqe-plugins`
 - Path: leave empty (the marketplace is at the repository root)
-- Branch/tag: `v0.4.2` for the fixed release, or `main` for updates
+- Branch/tag: `v0.4.3` for the fixed release, or `main` for updates
 
 After import, make Mailpqe available, install/enable it in the account, and start a
 new session. This import requires workspace-admin permissions; personal accounts
@@ -63,11 +63,19 @@ bootstrap and native archive. Claude assignments allow only Anthropic; Codex
 assignments allow only OpenAI. Existing different policies or identity bindings
 are refused rather than overwritten. See [SECURITY.md](SECURITY.md).
 
-Claude plugin 0.4.2 saves its monitor assignment in settings and also reads the
-existing managed binding when the host launch environment lacks that assignment.
-Its session-owned supervisor restarts a stopped watcher with bounded backoff.
-This does not restart a suspended VM or extend an ad-hoc Monitor tool deadline.
-See [MONITORING.md](MONITORING.md) for options, tests and cloud limitations.
+Claude plugin 0.4.3 packages the cloud-tested native Monitor + local supervisor
+path. Explicitly enable continuous mode with `/mailpqe:setup <name> --monitor`;
+ordinary setup leaves a new continuous monitor disabled. Setup installs a private
+SessionStart recovery hook which supplies
+`initialUserMessage` on startup/resume, asking the host model to attach one native
+Monitor. Genuine expiry/lost-task notices trigger renewal with the installed
+skill. The checker polls every 60 seconds; the model is not the polling clock.
+
+This replaces reliance on automatic plugin monitors for managed cloud profiles:
+that mechanism did not start on the tested cloud host even after v0.4.2 loaded
+with the correct environment. Startup requests use documented host behavior;
+verify activation after a real restart before claiming recovery. No hook can
+revive a suspended VM. See [MONITORING.md](MONITORING.md).
 
 Hosted Codex orchestration does not run local command hooks. Its setup selects
 `codex-cloud` mode and provides CLI/skill/subagent instructions with explicit
@@ -79,7 +87,7 @@ change security policy. No MCP server, Node runtime or database is added.
 ## Updates
 
 The catalogs are `.claude-plugin/marketplace.json` and
-`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.4.2`
+`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.4.3`
 provides a stable source tag. Review updates and changed hooks through your
 provider's ordinary plugin controls.
 

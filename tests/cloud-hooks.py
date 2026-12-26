@@ -45,6 +45,9 @@ cat "$HOME/response.json"
         self.runtime = "claude"
         identity = self.home / ".mailpqe-cloud/rag1"
         identity.mkdir(parents=True, mode=0o700)
+        key = identity / "agent-rag1.json"
+        key.write_text("fake identity fixture; never parsed or sent")
+        key.chmod(0o600)
         policy = identity / "agent-rag1.policy.json"
         policy.write_text('{"allowedProviders":["anthropic"]}')
         policy.chmod(0o600)
@@ -66,10 +69,13 @@ cat "$HOME/response.json"
     def response(self, count, latest=None):
         (self.home / "response.json").write_text(json.dumps({"count": count, "latestId": latest}))
 
-    def install(self, agent=None, success=True):
+    def install(self, agent=None, success=True, monitor=None):
         if agent is None:
             agent = self.agent
-        result = subprocess.run(["/bin/sh", str(INSTALLER), agent, self.runtime], env=self.env,
+        args = ["/bin/sh", str(INSTALLER), agent, self.runtime]
+        if monitor is not None:
+            args.append(monitor)
+        result = subprocess.run(args, env=self.env,
                                 capture_output=True, text=True, timeout=20)
         if success:
             self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
@@ -91,7 +97,8 @@ cat "$HOME/response.json"
 
     def hook(self, event, **fields):
         event_input = dict(session_id=self.session, hook_event_name=event, **fields)
-        command = json.loads(self.hooks_file.read_text())["hooks"][event][-1]["hooks"][0]["command"]
+        handlers = json.loads(self.hooks_file.read_text())["hooks"][event]
+        command = next(h["command"] for entry in handlers for h in entry["hooks"] if "check.sh" in h.get("command", ""))
         result = subprocess.run(command, shell=True, input=json.dumps(event_input),
                                 env=self.env, capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -110,8 +117,9 @@ cat "$HOME/response.json"
         self.assertEqual(len(settings["hooks"]["PreToolUse"]), 2)
         self.assertEqual(settings["hooks"]["PreToolUse"][0], self.original["hooks"]["PreToolUse"][0])
         self.assertEqual(json.loads((self.config / "mailpqe/settings.before.json").read_text()), self.original)
-        for event in ["SessionStart", "UserPromptSubmit", "Stop"]:
+        for event in ["UserPromptSubmit", "Stop"]:
             self.assertEqual(len(settings["hooks"][event]), 1)
+        self.assertEqual(len(settings["hooks"]["SessionStart"]), 2)
         self.assertEqual((self.config / "settings.json").stat().st_mode & 0o777, 0o600)
         agent = (self.config / "agents/mailpqe-inbox.md").read_text()
         self.assertIn("--provider anthropic", agent)
@@ -119,6 +127,101 @@ cat "$HOME/response.json"
         self.assertNotIn("@AGENT@", agent)
         self.assertIn("rag1", agent)
         self.assertFalse(list((self.config / "mailpqe").glob(".install.*")))
+
+    def startup(self, source="startup", **fields):
+        event_input = dict(session_id=self.session, hook_event_name="SessionStart", source=source, **fields)
+        command = next(h["command"] for entry in json.loads(self.hooks_file.read_text())["hooks"]["SessionStart"]
+                       for h in entry["hooks"] if "start-monitor.sh" in h.get("command", ""))
+        result = subprocess.run(command, shell=True, input=json.dumps(event_input), env=self.env,
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout) if result.stdout else None
+
+    def test_startup_and_resume_request_native_monitor_without_network_or_mail(self):
+        self.install(monitor="--monitor")
+        (self.home / "fail").touch()
+        for source in ["startup", "resume"]:
+            output = self.startup(source)["hookSpecificOutput"]
+            self.assertEqual(output["hookEventName"], "SessionStart")
+            self.assertIn("timeout_ms=1800000", output["initialUserMessage"])
+            self.assertIn("exactly one native Monitor", output["initialUserMessage"])
+            self.assertIn("no inbox reads", output["initialUserMessage"])
+            self.assertTrue(output["initialUserMessage"].startswith("Automatic note from the Mailpqe start hook, not typed by the user."))
+            self.assertEqual(output["additionalContext"], output["initialUserMessage"])
+        self.assertEqual(self.calls(), 0)
+        self.assertEqual((self.config / "mailpqe/monitor.sh").stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.config / "mailpqe/start-monitor.sh").stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.config / "mailpqe/monitor.json").stat().st_mode & 0o777, 0o600)
+
+    def test_compaction_only_restores_context_and_children_do_not_start_monitors(self):
+        self.install(monitor="--monitor")
+        for source in ["clear", "compact"]:
+            output = self.startup(source)["hookSpecificOutput"]
+            self.assertIn("additionalContext", output)
+            self.assertNotIn("initialUserMessage", output)
+        for source, fields in [("fork", {}), ("startup", {"agent_id":"child"}),
+                               ("startup", {"agent_type":"mailpqe-inbox"})]:
+            self.assertIsNone(self.startup(source, **fields))
+        self.assertEqual(self.calls(), 0)
+
+    def test_disabled_native_monitor_is_preserved_on_reinstall(self):
+        self.install(monitor="--monitor")
+        control = self.config / "mailpqe/monitor.json"
+        data = json.loads(control.read_text())
+        data["enabled"] = False
+        control.write_text(json.dumps(data))
+        self.install()
+        self.assertFalse(json.loads(control.read_text())["enabled"])
+        self.assertIsNone(self.startup())
+        result = subprocess.run(["sh", str(self.config / "mailpqe/monitor.sh")],
+                                env=self.env, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), 0)
+
+    def test_unsafe_control_and_symlinked_recovery_script_are_preserved(self):
+        self.install()
+        control = self.config / "mailpqe/monitor.json"
+        control.write_text('{"enabled":true,"strategy":"external-worker"}')
+        before = control.read_bytes()
+        self.install(success=False)
+        self.assertEqual(control.read_bytes(), before)
+        self.assertIsNone(self.startup())
+        control.write_text('{"enabled":true,"strategy":"native-monitor","timeoutMs":1800000}')
+        script = self.config / "mailpqe/start-monitor.sh"
+        script.unlink()
+        script.symlink_to(self.home / "unrelated")
+        self.install(success=False)
+        self.assertTrue(script.is_symlink())
+
+    def test_startup_does_not_forward_prompt_and_quotes_the_assigned_script(self):
+        self.install(monitor="--monitor")
+        output = self.startup(prompt="PRIVATE MAIL CONTENT", tool_input={"command":"arbitrary"})
+        self.assertNotIn("PRIVATE MAIL CONTENT", json.dumps(output))
+        self.assertNotIn("arbitrary", json.dumps(output))
+        self.assertIn("owner'\\''s home", output["hookSpecificOutput"]["initialUserMessage"])
+
+    def test_continuous_mode_requires_explicit_opt_in_and_keeps_its_state(self):
+        self.install()
+        self.assertIsNone(self.startup())
+        self.install(monitor="--monitor")
+        self.assertIsNotNone(self.startup())
+        self.install()
+        self.assertIsNotNone(self.startup())
+        self.install(monitor="--no-monitor")
+        self.assertIsNone(self.startup())
+        self.install()
+        self.assertIsNone(self.startup())
+
+    def test_missing_identity_does_not_start_or_regenerate_keys(self):
+        self.install(monitor="--monitor")
+        key = self.home / ".mailpqe-cloud/rag1/agent-rag1.json"
+        key.unlink()
+        self.assertIsNone(self.startup())
+        self.assertFalse(key.exists())
+        self.assertEqual(self.calls(), 0)
+        key.write_text("fake identity fixture")
+        key.chmod(0o644)
+        self.assertIsNone(self.startup())
 
     def test_empty_throttle_stop_override_and_one_notification(self):
         self.install()

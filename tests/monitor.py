@@ -135,6 +135,23 @@ exec /bin/sleep 300
         self.assertEqual(result.returncode, 0)
         self.assertFalse(self.calls())
 
+    def test_managed_cloud_profile_uses_native_monitor_not_plugin_autostart(self):
+        self.binding()
+        control = self.config / "mailpqe/monitor.json"
+        control.write_text('{"enabled":true,"strategy":"native-monitor","timeoutMs":1800000}')
+        control.chmod(0o600)
+        result = subprocess.run(["sh", str(MONITOR), "--plugin"], env=self.env, capture_output=True, timeout=3)
+        self.assertEqual(result.returncode, 0)
+        self.assertFalse(self.calls())
+        self.start()
+        self.assertEqual(self.event()["count"], 1)
+
+    def test_installer_embeds_identical_recovery_scripts(self):
+        installer = (ROOT / "plugins/claude/bootstrap/mailpqe-install.sh").read_text()
+        for name, marker in [("monitor.sh", "MAILPQE_MONITOR_SCRIPT"), ("start-monitor.sh", "MAILPQE_START_MONITOR_SCRIPT")]:
+            embedded = installer.split("<<'" + marker + "'\n", 1)[1].split("\n" + marker + "\n", 1)[0] + "\n"
+            self.assertEqual(embedded, (ROOT / "plugins/claude/scripts" / name).read_text())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

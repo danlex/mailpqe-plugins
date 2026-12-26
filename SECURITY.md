@@ -19,7 +19,13 @@ retention; relay deletion cannot erase them.
 
 Hook support differs by host. The plugin never edits hook trust records or uses
 permission bypass flags. Hosted Codex cannot run local command hooks, and no
-plugin promises to wake an idle/suspended model.
+plugin can restart a suspended VM. On supported Claude hosts, native Monitor
+events can resume an idle conversation. The owner-enabled SessionStart hook uses
+only trusted local configuration to request metadata monitoring; it never embeds
+mail content, authorizes inbox reads/replies, grants permissions or enrolls keys.
+Startup and 30-minute renewal require model turns. A denied/unavailable Monitor
+is reported without permission bypass; enabled=false and owner cancellation
+prevent renewal.
 
 For an issue, use the repository's private vulnerability reporting channel if
 enabled, or contact the owner through an existing trusted channel. Do not put

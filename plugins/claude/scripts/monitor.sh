@@ -43,6 +43,16 @@ tool=${MAILPQE_BIN:-mailpqe}
 while [ -z "$agent" ] && [ ! -e "$binding" ] && [ ! -L "$binding" ]; do
   pause 60
 done
+control=$config/mailpqe/monitor.json
+if [ -e "$control" ] || [ -L "$control" ]; then
+  command -v jq >/dev/null 2>&1 || fail
+  if ! { private_path "$config" && private_path "$config/mailpqe" && private_path "$control"; }; then fail; fi
+  [ -f "$control" ] && [ "$(wc -c <"$control")" -le 4096 ] || fail
+  jq -e '(.enabled | type == "boolean") and .strategy == "native-monitor" and .timeoutMs == 1800000' "$control" >/dev/null || fail
+  [ "$(jq -r '.enabled' "$control")" = true ] || exit 0
+  # Managed cloud profiles use SessionStart + native Monitor, never both paths.
+  [ "${1:-}" != --plugin ] || exit 0
+fi
 if [ -e "$binding" ] || [ -L "$binding" ]; then
   command -v jq >/dev/null 2>&1 || fail
   if ! { private_path "$config" && private_path "$config/mailpqe" && private_path "$binding"; }; then fail; fi
