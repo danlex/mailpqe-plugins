@@ -58,7 +58,7 @@ if [ -e "$binding" ] || [ -L "$binding" ]; then
   if ! { private_path "$config" && private_path "$config/mailpqe" && private_path "$binding"; }; then fail; fi
   [ -f "$binding" ] && [ "$(wc -c <"$binding")" -le 4096 ] || fail
   bound=$(jq -er 'select(.provider == "anthropic" and .runtime == "claude") | .agent | select(type == "string")' "$binding") || fail
-  [ -z "$agent" ] || [ "$agent" = "$bound" ] || fail
+  [ -z "$agent" ] || [ "$(printf '%s' "$agent" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$bound" | tr '[:upper:]' '[:lower:]')" ] || fail
   agent=$bound
   valid_agent "$agent" || fail
   expected=$HOME/.local/share/mailpqe-cloud/bin/mailpqe-$agent

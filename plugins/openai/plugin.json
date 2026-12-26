@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mailpqe",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "description": "Verified setup command, local Mailpqe mailbox skill and bounded inbox subagent for named agents, without MCP.",
   "author": {
     "name": "Alexandru Dan"

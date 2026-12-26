@@ -34,7 +34,7 @@ class CloudHooks(unittest.TestCase):
         self.helper.parent.mkdir(parents=True, mode=0o700)
         self.helper.write_text('''#!/bin/sh
 set -eu
-if [ "$1" = --version ]; then echo 'mailpqe 0.4.1'; exit 0; fi
+if [ "$1" = --version ]; then echo 'mailpqe 0.5.0'; exit 0; fi
 [ "$1" = pending ] && [ "$2" = --json ] || exit 81
 echo pending >>"$HOME/calls"
 if [ -f "$HOME/fail" ]; then exit 1; fi
@@ -107,6 +107,15 @@ cat "$HOME/response.json"
     def calls(self):
         p = self.home / "calls"
         return len(p.read_text().splitlines()) if p.exists() else 0
+
+    def test_older_plugin_preserves_a_newer_compatible_native_client(self):
+        previous = self.helper.read_text()
+        newer = previous.replace('mailpqe 0.5.0', 'mailpqe 0.5.1').replace(
+            '[ "$1" = pending ]',
+            'if [ "$1" = update ] && [ "$2" = satisfies-version ] && [ "$3" = 0.5.0 ]; then exit 0; fi\n[ "$1" = pending ]')
+        self.helper.write_text(newer)
+        self.install()
+        self.assertEqual(self.helper.read_text(), newer)
 
     def test_install_preserves_settings_and_is_idempotent(self):
         self.install()

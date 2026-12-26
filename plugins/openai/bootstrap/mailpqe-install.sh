@@ -3,7 +3,7 @@
 set -eu
 export LC_ALL=C
 umask 077
-agent=${1:-}
+agent=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')
 runtime=${2:-claude}
 case "$agent" in
   ''|.*|*[!A-Za-z0-9._-]*|cloud-bridge|--check)
@@ -57,7 +57,9 @@ done
 exec 9<>"$config/mailpqe/install.lock"
 flock -n 9 || { echo 'Another Mailpqe installer is running.' >&2; exit 1; }
 if [ -f "$config/mailpqe/binding.json" ]; then
-  jq -e --arg agent "$agent" --arg provider "$provider" '.agent == $agent and (.provider // "anthropic") == $provider' "$config/mailpqe/binding.json" >/dev/null || { echo 'This runtime profile is bound to another agent/provider; use its separate runner/profile.' >&2; exit 1; }
+  bound=$(jq -er --arg agent "$agent" --arg provider "$provider" 'select((.agent | ascii_downcase) == $agent and (.provider // "anthropic") == $provider) | .agent | select(type == "string")' "$config/mailpqe/binding.json") || { echo 'This runtime profile is bound to another agent/provider; use its separate runner/profile.' >&2; exit 1; }
+  # Reuse an existing signed identity and its exact key/policy/helper paths.
+  agent=$bound
 fi
 work=$(mktemp -d "$config/mailpqe/.install.XXXXXXXX")
 trap 'rm -rf -- "$work"' 0
@@ -75,10 +77,10 @@ if [ -e "$helper" ] || [ -L "$helper" ]; then
   jq -e --arg provider "$provider" '. == {allowedProviders:[$provider]}' "$policy" >/dev/null || { echo 'Existing identity belongs to a different provider; use another name.' >&2; exit 1; }
   previous_version=$("$helper" --version)
 else previous_version=''; fi
-if [ "$previous_version" != 'mailpqe 0.4.1' ]; then
+if [ "$previous_version" != 'mailpqe 0.5.0' ] && ! "$helper" update satisfies-version '0.5.0' >/dev/null 2>&1; then
   curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 10 --max-time 120 \
-    https://mailpqe.tvl.tech/releases/0.4.1/native-install.sh -o "$work/native-install.sh"
-  printf '%s  %s\n' '11773b8bf204b3505e4945ccb8b2026441c8f15ccf2c3c94b29b193bfc4560e8' "$work/native-install.sh" | sha256sum --check --status
+    https://mailpqe.tvl.tech/releases/0.5.0/native-install.sh -o "$work/native-install.sh"
+  printf '%s  %s\n' '3c40a8f6ff44ef46da4f2d86547763d8a45a148c01333590e1443d919253df4b' "$work/native-install.sh" | sha256sum --check --status
   if [ -n "$previous_version" ]; then
     # Upgrade only the binary. Existing identities/policies are not re-enrolled.
     sh "$work/native-install.sh" --check "$runtime"
@@ -87,7 +89,7 @@ if [ "$previous_version" != 'mailpqe 0.4.1' ]; then
   fi
 fi
 [ ! -L "$helper" ] && [ -f "$helper" ] && [ -x "$helper" ] && [ "$(stat -c %u "$helper")" = "$uid" ] || { echo 'Missing/insecure assigned Mailpqe helper.' >&2; exit 1; }
-[ "$("$helper" --version)" = 'mailpqe 0.4.1' ] || { echo 'This installer requires native Mailpqe 0.4.1.' >&2; exit 1; }
+{ [ "$("$helper" --version)" = 'mailpqe 0.5.0' ] || "$helper" update satisfies-version '0.5.0' >/dev/null 2>&1; } || { echo 'This installer requires native Mailpqe 0.5.0.' >&2; exit 1; }
 cat >"$work/check.sh" <<'MAILPQE_HOOK_SCRIPT'
 #!/bin/sh
 # Lifecycle adapter: native signed metadata only; temporary state stays on tmpfs.
@@ -235,7 +237,7 @@ if [ -e "$binding" ] || [ -L "$binding" ]; then
   if ! { private_path "$config" && private_path "$config/mailpqe" && private_path "$binding"; }; then fail; fi
   [ -f "$binding" ] && [ "$(wc -c <"$binding")" -le 4096 ] || fail
   bound=$(jq -er 'select(.provider == "anthropic" and .runtime == "claude") | .agent | select(type == "string")' "$binding") || fail
-  [ -z "$agent" ] || [ "$agent" = "$bound" ] || fail
+  [ -z "$agent" ] || [ "$(printf '%s' "$agent" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$bound" | tr '[:upper:]' '[:lower:]')" ] || fail
   agent=$bound
   valid_agent "$agent" || fail
   expected=$HOME/.local/share/mailpqe-cloud/bin/mailpqe-$agent

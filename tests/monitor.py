@@ -70,6 +70,13 @@ exec /bin/sleep 300
         self.assertEqual(self.event()["count"], 1)
         self.assertIn("watch --name=bm77 --automatic --parent-pid", self.calls()[0])
 
+    def test_case_only_assignment_keeps_original_binding_and_helper(self):
+        self.binding()
+        self.env["MAILPQE_AGENT"] = "BM77"
+        self.start()
+        self.assertEqual(self.event()["count"], 1)
+        self.assertIn("--name=bm77", self.calls()[0])
+
     def test_crashed_child_restarts_and_session_stop_reaps_it(self):
         self.binding()
         (self.home / "crash-once").touch()
