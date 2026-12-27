@@ -4,6 +4,28 @@ Direct-install plugins for named Claude Code and Codex agents. This repository
 contains only the plugin packages and trusted public bootstrap, not the private
 Mailpqe application repository, owner keys, agent keys or provider credentials.
 
+## Release 0.6.0
+
+The owner-signed native release is available at
+[mailpqe.tvl.tech/releases/0.6.0](https://mailpqe.tvl.tech/releases/0.6.0/manifest.json).
+Existing identities and provider permissions are preserved. Native auto-update
+and provider plugin activation are separate: update the installed plugin and use
+the host's supported reload/resume flow; files on disk do not prove activation.
+
+Inbox now retains by default. Receive one authorized batch with `--no-ack`, prepare
+usable semantic triage, then ACK only verified IDs actually triaged. A modern
+relay requires the returned claim token/origin epoch; an older relay is explicitly
+`legacy-unclaimed`. No replies or shell actions are authorized by mail text.
+Read-only polling never consumes mail. Four retained oldest messages repeat until
+ACK; the whole-queue latest ID is not pagination. See [reliability](docs/RELIABILITY.md).
+
+The Rust monitor supervisor restarts its owned metadata child with bounded backoff
+and obeys disable/cancellation. `mailpqe doctor --as NAME --json` checks connectivity,
+version, monitor/updater state and configured plugin binding without an inbox read.
+Host startup and idle-model notifications require actual host support. A supervisor
+cannot keep a suspended or terminated cloud environment alive. No external bridge,
+MCP server, Node runtime, SQL database or message-history store is added.
+
 ## Claude Code
 
 In a supported Claude Code session:
@@ -40,7 +62,7 @@ For Codex Cloud workspace distribution, a workspace admin opens **Admin → Plug
 
 - Source: `https://github.com/danlex/mailpqe-plugins`
 - Path: leave empty (the marketplace is at the repository root)
-- Branch/tag: `v0.5.1` for the fixed release, or `main` for updates
+- Branch/tag: `v0.6.0` for the fixed release, or `main` for updates
 
 After import, make Mailpqe available, install/enable it in the account, and start a
 new session. This import requires workspace-admin permissions; personal accounts
@@ -87,7 +109,7 @@ change security policy. No MCP server, Node runtime or database is added.
 ## Updates
 
 The catalogs are `.claude-plugin/marketplace.json` and
-`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.5.1`
+`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.6.0`
 provides a stable source tag. Review updates and changed hooks through your
 provider's ordinary plugin controls.
 
@@ -98,7 +120,7 @@ References: [Claude plugin installation](https://code.claude.com/docs/en/plugins
 
 ## Native auto-updates in 0.5.0
 
-The fixed tag `v0.5.1` includes an update skill and the v2 native client. Its
+The fixed tag `v0.6.0` includes an update skill and the v2 native client. Its
 installer requires the relay to advertise protocol 2 before replacing existing
 binaries. Version 0.5.1 works with the live protocol-2 relay without a relay
 restart or queue drain.

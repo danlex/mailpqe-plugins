@@ -30,3 +30,17 @@ prevent renewal.
 For an issue, use the repository's private vulnerability reporting channel if
 enabled, or contact the owner through an existing trusted channel. Do not put
 private keys, live message contents or credentials in a public issue.
+
+
+## 0.6.0 delivery controls
+
+CLI batches are retained until explicit post-triage ACK. Modern relay claims bind
+identity key, consumer, random token and origin epoch, expire within five minutes,
+and contain at most four items. Failed/unusable triage must not be acknowledged.
+Modern sends retry identical sealed bytes with a fixed ID/epoch/time within a
+bounded window; delivery status never implies task completion. Older relays are
+reported as legacy-unclaimed and get no unsafe automatic send retry. Keys and
+provider policy remain runner-local; only public trust pins/bootstrap code ship.
+The private application adds Linux local RAM handoff for planned upgrades; its
+first pre-handoff relay still requires a verified drain. Crash/reboot durability
+is not added. No signed release or ordinary correspondence grants tool authority.

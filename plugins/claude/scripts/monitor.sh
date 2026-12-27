@@ -67,6 +67,12 @@ if [ -e "$binding" ] || [ -L "$binding" ]; then
   tool=$expected
 fi
 valid_agent "$agent" || fail
+# 0.6+ owns restart/backoff/cancellation in Rust. Reuse an existing disabled config.
+if "$tool" monitor --help >/dev/null 2>&1; then
+  "$tool" monitor --as "$agent" configure --host claude-native --if-missing >/dev/null
+  exec "$tool" monitor --as "$agent" run
+fi
+# Mixed-version rollout: retain the existing metadata-only poller on old clients.
 delay=2
 while :; do
   started=$(date +%s)

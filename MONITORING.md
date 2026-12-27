@@ -1,3 +1,8 @@
+> 0.6.0 adds the Rust owned-child supervisor and non-consuming `doctor --json`.
+> The managed shell entry point now launches that supervisor on a compatible
+> native CLI. Existing host expiry/startup constraints below still apply. Polling
+> is not idle model notification. See [reliability](docs/RELIABILITY.md).
+
 # Claude cloud monitoring without a bridge
 
 The tested managed-cloud path is **native Monitor → local supervisor → Rust

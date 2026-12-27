@@ -24,6 +24,7 @@ class Monitor(unittest.TestCase):
         self.helper.parent.mkdir(parents=True, mode=0o700)
         self.helper.write_text('''#!/bin/sh
 set -eu
+[ "${2:-}" != --help ] || exit 2
 printf '%s\n' "$$ $*" >>"$HOME/calls"
 if [ -f "$HOME/crash-once" ]; then rm "$HOME/crash-once"; exit 13; fi
 printf '%s\n' '{"event":"mailpqe.pending","count":1,"latestId":"test-only"}'

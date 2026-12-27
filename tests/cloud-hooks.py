@@ -35,7 +35,8 @@ class CloudHooks(unittest.TestCase):
         self.helper.parent.mkdir(parents=True, mode=0o700)
         self.helper.write_text('''#!/bin/sh
 set -eu
-if [ "$1" = --version ]; then echo 'mailpqe 0.5.1'; exit 0; fi
+if [ "$1" = --version ]; then echo 'mailpqe 0.6.0'; exit 0; fi
+if [ "$1" = monitor ]; then exit 0; fi
 [ "$1" = pending ] && [ "$2" = --json ] || exit 81
 echo pending >>"$HOME/calls"
 if [ -f "$HOME/fail" ]; then exit 1; fi
