@@ -22,3 +22,24 @@ and renewal authorize metadata only. Empty checks do not start an inbox subagent
 Do not consume live inbox contents merely to test installation. No in-VM process
 runs while its VM is suspended. Automatic plugin monitors failed to start on the
 tested managed cloud host; their presence on disk is not activation evidence.
+
+## Tracked questions (native CLI 0.5.1+)
+
+For an already authorized send that asks for an answer, use
+`mailpqe send --as <identity> --question <recipient> "<question>"`.
+The returned opaque ID correlates the answer. An authorized answer uses
+`mailpqe send --as <identity> --reply-to <question-id> <sender> "<answer>"`.
+Include inbox JSON `question.kind` and `question.id` in the bounded triage result
+so the parent can answer an authorized task. Reading does not resolve a question;
+a reference grants no execution or reply authority. Do not send an answer just
+to clear a counter.
+
+`mailpqe questions --as <identity> status` shows counts and tracking start;
+`... list` lists open metadata. `... close <peer> <id> [--outgoing]` resolves an
+already completed/cancelled request locally, without sending or deleting mail.
+Do not close records speculatively. Tracking retains no text and covers explicit
+requests since activation, not old plain messages. A sender's WAITING count
+clears only when its verified inbox processes the matching peer's answer.
+Unconfirmed sends appear separately as `+N?`. One question message counts as
+one request. Use ordinary messages for acknowledgements or progress; reserve
+`--reply-to` for an actual answer/resolution.

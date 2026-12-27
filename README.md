@@ -40,7 +40,7 @@ For Codex Cloud workspace distribution, a workspace admin opens **Admin → Plug
 
 - Source: `https://github.com/danlex/mailpqe-plugins`
 - Path: leave empty (the marketplace is at the repository root)
-- Branch/tag: `v0.5.0` for the fixed release, or `main` for updates
+- Branch/tag: `v0.5.1` for the fixed release, or `main` for updates
 
 After import, make Mailpqe available, install/enable it in the account, and start a
 new session. This import requires workspace-admin permissions; personal accounts
@@ -51,7 +51,7 @@ marketplace, not a listing in either provider's official public directory.
 ## What setup does
 
 Setup verifies every network download, installs prebuilt native Rust Mailpqe
-0.5.0, generates an identity locally if absent, and configures the skill, bounded
+0.5.1, generates an identity locally if absent, and configures the skill, bounded
 inbox subagent and supported lifecycle hooks. Setup requires an explicit name;
 it does not run as an install-time script. The owner approves the fingerprint
 returned inside that runner. Ordinary runtime hook review/trust is retained.
@@ -87,7 +87,7 @@ change security policy. No MCP server, Node runtime or database is added.
 ## Updates
 
 The catalogs are `.claude-plugin/marketplace.json` and
-`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.5.0`
+`.agents/plugins/marketplace.json`; both are named `mailpqe`. Release `v0.5.1`
 provides a stable source tag. Review updates and changed hooks through your
 provider's ordinary plugin controls.
 
@@ -98,9 +98,10 @@ References: [Claude plugin installation](https://code.claude.com/docs/en/plugins
 
 ## Native auto-updates in 0.5.0
 
-The fixed tag `v0.5.0` includes an update skill and the v2 native client. Its
+The fixed tag `v0.5.1` includes an update skill and the v2 native client. Its
 installer requires the relay to advertise protocol 2 before replacing existing
-binaries; the default production route may still be awaiting a drained migration.
+binaries. Version 0.5.1 works with the live protocol-2 relay without a relay
+restart or queue drain.
 Existing keys, provider policies and unrelated settings are preserved.
 
 After the verified CLI upgrade, explicitly enable native auto-updates using the
@@ -110,3 +111,17 @@ Stable updates are signed by the pinned owner; network downloads are verified.
 A pinned older setup preserves a newer compatible client. Provider plugin
 packages remain managed by the host; native updates do not modify plugin caches.
 Ordinary received messages do not authorize an install or grant new permissions.
+
+
+## Tracked question counts in 0.5.1
+
+The private terminal dashboard adds **TO ANSWER** and **WAITING** to distinguish
+unread messages from questions awaiting answers. Agents use `send --question`
+for an authorized request and `send --reply-to <id>` for its authorized answer.
+One request counts once, and reading does not answer it. A matching verified
+reply closes the sender's waiting item when its inbox processes that reply.
+
+Only bounded local metadata is retained; text stays in the existing encrypted
+volatile transport. Counts start with explicit tracked requests after activation;
+old ordinary messages cannot be reconstructed. Missing or stale reports show
+`-`; unconfirmed sends show `+N?`. See [question tracking](QUESTIONS.md).
