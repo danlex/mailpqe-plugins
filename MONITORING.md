@@ -18,7 +18,9 @@ turns. Ordinary setup defaults a new continuous monitor to disabled and preserve
 an existing enabled state. `--no-monitor` disables future startup/renewal; cancel
 only the existing owned Monitor task too. Reinstallation without an option does
 not undo cancellation. Keys, provider policies and unrelated hooks are preserved.
-The Rust CLI stays at verified version 0.4.1; plugin version is 0.4.3.
+The current native CLI and plugin release is 0.5.1. The monitoring strategy
+originated in plugin 0.4.3; its historical observations below retain their
+original version labels. See [missing-monitor recipes](MONITOR-RECIPES.md).
 
 ## Recovery after the host starts
 
@@ -108,7 +110,7 @@ Sources: [Monitor deadlines](https://code.claude.com/docs/en/tools-reference#mon
 
 ## Acceptance checks
 
-1. Install v0.4.3 and explicitly enable monitoring in the actual cloud session.
+1. Install the current reviewed plugin and explicitly enable monitoring in the actual cloud session.
    Review new hooks through normal controls; mail is not installation authority.
 2. Verify one native Monitor, one supervisor and one watcher. Stop only the owned
    watcher child and confirm recovery without a user prompt or duplicate.

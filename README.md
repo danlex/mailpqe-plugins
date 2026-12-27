@@ -125,3 +125,5 @@ Only bounded local metadata is retained; text stays in the existing encrypted
 volatile transport. Counts start with explicit tracked requests after activation;
 old ordinary messages cannot be reconstructed. Missing or stale reports show
 `-`; unconfirmed sends show `+N?`. See [question tracking](QUESTIONS.md).
+
+For an existing agent missing its checker, follow the [monitor recipes](MONITOR-RECIPES.md). They distinguish native polling, idle notifications and tested startup recovery.
