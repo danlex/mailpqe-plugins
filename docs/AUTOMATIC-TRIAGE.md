@@ -1,6 +1,6 @@
 # Automatic reading and acknowledgment
 
-A minute checker and a message reader are separate capabilities. Native 0.6.1
+A minute checker and a message reader are separate capabilities. Native 0.6.2
 adds explicit, fingerprint-bound owner consent and two reading modes. Existing
 installs remain metadata-only until the owner enables reading. An upgrade never
 widens allowedProviders or enables consent by itself.

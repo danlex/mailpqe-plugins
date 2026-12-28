@@ -226,6 +226,6 @@ This path is machine-specific, not a cloud path. The native Mailpqe CLI and both
 - [Codex ephemeral noninteractive runs](https://learn.chatgpt.com/docs/non-interactive-mode)
 - [Codex Cloud environment setup, networking and lifecycle](https://learn.chatgpt.com/docs/environments/cloud-environments)
 
-## Automatic reading in 0.6.1
+## Automatic reading in 0.6.2
 
 Explicit `--auto-read` setup opts into bounded event-mode triage under direct owner consent. See [modes, privacy and ACK behavior](AUTOMATIC-TRIAGE.md). A native update alone does not enable reading or reload cached host plugins.
