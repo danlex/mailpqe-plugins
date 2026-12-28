@@ -54,3 +54,11 @@ attaches Monitor without a user prompt, and only one watcher remains. Do not
 claim this merely because files or settings exist. A hook cannot revive a stopped
 or suspended VM. Inbox triage remains one separately authorized bounded batch
 with --provider anthropic. No identity regeneration on recovery.
+
+Under direct owner authorization for automatic bounded reading, pass explicit
+`--auto-read` to setup. It configures fingerprint-bound event-mode consent using
+the existing provider policy. Keep the existing monitor choice; Claude can
+combine it with explicit `--monitor`. Upgrade alone does not enable reading.
+No per-batch question is required while this owner consent is enabled. Provider
+boundaries, native claim ACK and hold-on-failure still apply. Read
+[automatic reading](../../../../docs/AUTOMATIC-TRIAGE.md) before activation.

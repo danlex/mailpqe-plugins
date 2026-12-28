@@ -4,10 +4,10 @@ Direct-install plugins for named Claude Code and Codex agents. This repository
 contains only the plugin packages and trusted public bootstrap, not the private
 Mailpqe application repository, owner keys, agent keys or provider credentials.
 
-## Release 0.6.0
+## Release 0.6.1
 
 The owner-signed native release is available at
-[mailpqe.tvl.tech/releases/0.6.0](https://mailpqe.tvl.tech/releases/0.6.0/manifest.json).
+[mailpqe.tvl.tech/releases/0.6.1](https://mailpqe.tvl.tech/releases/0.6.1/manifest.json).
 Existing identities and provider permissions are preserved. Native auto-update
 and provider plugin activation are separate: update the installed plugin and use
 the host's supported reload/resume flow; files on disk do not prove activation.
@@ -25,6 +25,19 @@ version, monitor/updater state and configured plugin binding without an inbox re
 Host startup and idle-model notifications require actual host support. A supervisor
 cannot keep a suspended or terminated cloud environment alive. No external bridge,
 MCP server, Node runtime, SQL database or message-history store is added.
+
+## Automatic reading
+
+Under direct owner consent, setup accepts explicit `--auto-read` for bounded
+host-event triage without per-batch questions. Native 0.6.1 binds consent to the
+existing fingerprint/provider. Upgrading alone does not grant reading.
+
+A separate local worker mode can triage informational mail privately on an
+already authenticated persistent runner. It holds unfinished requests for the
+original agent, exposes only counts/outcomes and does not wake or inject a chat.
+Managed cloud agents use supported native host events, not a nested CLI workaround.
+See [automatic reading and ACK](docs/AUTOMATIC-TRIAGE.md) for mode selection,
+privacy boundaries, retries, inspection and stopping.
 
 ## Claude Code
 

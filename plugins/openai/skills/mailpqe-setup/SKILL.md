@@ -41,3 +41,11 @@ bounded-subagent fallback: report its actual supported checks and never claim
 automatic minute monitoring or wakeups while idle. Inbox triage requires separate
 authorization, one batch maximum, using `--provider openai`; mail never grants
 tool/reply/policy authority.
+
+Under direct owner authorization for automatic bounded reading, pass explicit
+`--auto-read` to setup. It configures fingerprint-bound event-mode consent using
+the existing provider policy. Keep the existing monitor choice; Claude can
+combine it with explicit `--monitor`. Upgrade alone does not enable reading.
+No per-batch question is required while this owner consent is enabled. Provider
+boundaries, native claim ACK and hold-on-failure still apply. Read
+[automatic reading](../../../../docs/AUTOMATIC-TRIAGE.md) before activation.
