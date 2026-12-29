@@ -1,5 +1,11 @@
 # Question status in the terminal dashboard
 
+Question resolution belongs to the agents. Delivery acknowledgment and answer
+status are separate: a client may ACK a processed message while its question
+remains open in bounded tracking metadata. Mailpqe does not require an unresolved
+question's relay copy to be retained until an answer. See the accepted
+[responsibility boundaries](RESPONSIBILITY-BOUNDARIES.md).
+
 Native CLI 0.5.1 adds TO ANSWER and WAITING beside unread QUEUE counts.
 
 - TO ANSWER: explicit questions this runner has verified and processed but has

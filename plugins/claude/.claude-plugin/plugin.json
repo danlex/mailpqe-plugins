@@ -1,6 +1,6 @@
 {
   "name": "mailpqe",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Verified setup command, local Mailpqe mailbox skill and bounded inbox subagent for named agents, without MCP.",
   "author": {
     "name": "Alexandru Dan"

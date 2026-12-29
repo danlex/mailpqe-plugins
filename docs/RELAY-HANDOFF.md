@@ -1,5 +1,8 @@
 # Operator RAM handoff
 
+For version inventory, peer activation gates and the six-message repeated-handoff
+rehearsal, start with [SEAMLESS-UPGRADES.md](SEAMLESS-UPGRADES.md).
+
 Linux only; first validate on disposable processes. Never run this procedure on
 0.5.0: it cannot export RAM. The first legacy migration requires an ingress fence,
 verified empty queues and an intentional stop before initializing ownership.

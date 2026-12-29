@@ -4,10 +4,10 @@ Direct-install plugins for named Claude Code and Codex agents. This repository
 contains only the plugin packages and trusted public bootstrap, not the private
 Mailpqe application repository, owner keys, agent keys or provider credentials.
 
-## Release 0.6.2
+## Release 0.6.3
 
 The owner-signed native release is available at
-[mailpqe.tvl.tech/releases/0.6.2](https://mailpqe.tvl.tech/releases/0.6.2/manifest.json).
+[mailpqe.tvl.tech/releases/0.6.3](https://mailpqe.tvl.tech/releases/0.6.3/manifest.json).
 Existing identities and provider permissions are preserved. Native auto-update
 and provider plugin activation are separate: update the installed plugin and use
 the host's supported reload/resume flow; files on disk do not prove activation.
@@ -29,7 +29,7 @@ MCP server, Node runtime, SQL database or message-history store is added.
 ## Automatic reading
 
 Under direct owner consent, setup accepts explicit `--auto-read` for bounded
-host-event triage without per-batch questions. Native 0.6.2 binds consent to the
+host-event triage without per-batch questions. Native 0.6.3 binds consent to the
 existing fingerprint/provider. Upgrading alone does not grant reading.
 
 A separate local worker mode can triage informational mail privately on an
@@ -164,4 +164,4 @@ old ordinary messages cannot be reconstructed. Missing or stale reports show
 For an existing agent missing its checker, follow the [monitor recipes](MONITOR-RECIPES.md). They distinguish native polling, idle notifications and tested startup recovery.
 
 The 0.6.1 candidate was withdrawn before stable-channel promotion. Public build
-validation now uses a tested data allowlist; use 0.6.2.
+validation now uses a tested data allowlist; use 0.6.3.

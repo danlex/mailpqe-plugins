@@ -83,10 +83,10 @@ if [ -e "$helper" ] || [ -L "$helper" ]; then
   jq -e --arg provider "$provider" '. == {allowedProviders:[$provider]}' "$policy" >/dev/null || { echo 'Existing identity belongs to a different provider; use another name.' >&2; exit 1; }
   previous_version=$("$helper" --version)
 else previous_version=''; fi
-if [ "$previous_version" != 'mailpqe 0.6.2' ] && ! "$helper" update satisfies-version '0.6.2' >/dev/null 2>&1; then
+if [ "$previous_version" != 'mailpqe 0.6.3' ] && ! "$helper" update satisfies-version '0.6.3' >/dev/null 2>&1; then
   curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 10 --max-time 120 \
-    https://mailpqe.tvl.tech/releases/0.6.2/native-install.sh -o "$work/native-install.sh"
-  printf '%s  %s\n' '77e78290109d5d9ff2dd147a6d0e84c57fec42880404c80c1a15821212636bad' "$work/native-install.sh" | sha256sum --check --status
+    https://mailpqe.tvl.tech/releases/0.6.3/native-install.sh -o "$work/native-install.sh"
+  printf '%s  %s\n' '661177833bf05b05d1244afd7fdf36c2f4f3b8a1ad94df303180655a4b3ae462' "$work/native-install.sh" | sha256sum --check --status
   if [ -n "$previous_version" ]; then
     # Upgrade only the binary. Existing identities/policies are not re-enrolled.
     sh "$work/native-install.sh" --check "$runtime"
@@ -95,7 +95,7 @@ if [ "$previous_version" != 'mailpqe 0.6.2' ] && ! "$helper" update satisfies-ve
   fi
 fi
 [ ! -L "$helper" ] && [ -f "$helper" ] && [ -x "$helper" ] && [ "$(stat -c %u "$helper")" = "$uid" ] || { echo 'Missing/insecure assigned Mailpqe helper.' >&2; exit 1; }
-{ [ "$("$helper" --version)" = 'mailpqe 0.6.2' ] || "$helper" update satisfies-version '0.6.2' >/dev/null 2>&1; } || { echo 'This installer requires native Mailpqe 0.6.2.' >&2; exit 1; }
+{ [ "$("$helper" --version)" = 'mailpqe 0.6.3' ] || "$helper" update satisfies-version '0.6.3' >/dev/null 2>&1; } || { echo 'This installer requires native Mailpqe 0.6.3.' >&2; exit 1; }
 cat >"$work/check.sh" <<'MAILPQE_HOOK_SCRIPT'
 #!/bin/sh
 # Lifecycle adapter: native signed metadata only; temporary state stays on tmpfs.
@@ -497,7 +497,7 @@ fi
 install -m 0700 "$work/check.sh" "$config/mailpqe/check.sh"
 install -m 0600 "$work/agent.final" "$agent_file"
 install -m 0600 "$work/skill.md" "$skill_dir/SKILL.md"
-jq -n --arg agent "$agent" --arg provider "$provider" --arg runtime "$runtime" '{agent:$agent,provider:$provider,runtime:$runtime,plugin_version:"0.6.2",installer:"cloud-hooks.5"}' >"$work/binding.json"
+jq -n --arg agent "$agent" --arg provider "$provider" --arg runtime "$runtime" '{agent:$agent,provider:$provider,runtime:$runtime,plugin_version:"0.6.3",installer:"cloud-hooks.5"}' >"$work/binding.json"
 install -m 0600 "$work/binding.json" "$config/mailpqe/binding.json"
 chmod 0600 "$work/settings.new.json"
 mv "$work/settings.new.json" "$settings"
