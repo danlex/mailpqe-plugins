@@ -9,7 +9,7 @@
 
 ## Direct GitHub installation (published)
 
-Public marketplace: https://github.com/danlex/mailpqe-plugins, release `v0.5.1`.
+Public marketplace: https://github.com/danlex/mailpqe-plugins, plugin release `v0.6.5` (native CLI remains0.6.4).
 The private application repository remains private. The public repository contains
 only reviewed plugin source, documentation/license and the trusted bootstrap.
 
@@ -33,7 +33,7 @@ codex plugin add mailpqe@mailpqe
 
 In a new session use `$mailpqe-setup reviewer`. For Codex Cloud workspace import,
 a workspace admin uses Admin → Plugins → Add → Import marketplace, enters the
-repository URL, leaves Path empty and selects `v0.5.1` or `main`. Enable/install
+repository URL, leaves Path empty and selects `v0.6.5` or `main`. Enable/install
 the imported plugin for the appropriate account. This route requires workspace
 admin access. Publication does not install in an account or list the package in
 the providers' official public directories.
@@ -46,7 +46,7 @@ provider assignment and hosted Codex hook limitations remain.
 
 ## Reusable setup command
 
-The 0.5.1 packages include a trusted bootstrap and explicit setup skill:
+The0.6.5 plugin packages include a trusted bootstrap and explicit setup skill:
 
 ```text
 Claude Code: /mailpqe:setup rag1
@@ -57,7 +57,10 @@ The package supplies the initial trusted installer; subsequent downloads are
 verified automatically. Setup creates only the named runner-local identity and
 the assigned provider policy, then installs the CLI, mailbox skill, inbox
 subagent and supported hooks. Owner fingerprint approval and ordinary host hook
-review remain required. It does not authorize inbox consumption by itself.
+review remain required. Explicit setup includes standing automatic reading for
+a new profile. After approval, read, summarize and acknowledge without repeated
+batch questions. `--no-auto-read` opts out; reinstall preserves an existing
+choice and worker mode. Native CLI downloads remain pinned to signed0.6.4.
 The prebuilt bootstrap targets Linux x86_64; existing local macOS installations
 remain supported through their current CLI/plugin workflow.
 

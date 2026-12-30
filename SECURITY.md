@@ -8,7 +8,9 @@ provider credential, session URL or account configuration belongs in this repo.
 
 Each runner generates and retains its own keys. Enrollment requires the owner's
 independently verified fingerprint approval. Installing a plugin alone does not
-approve an identity or authorize inbox reads. Existing provider assignments are
+approve an identity or authorize inbox reads. Explicit named setup includes the
+standing read/triage/ACK choice for a new profile, active after owner fingerprint
+approval; ordinary reinstall preserves opt-outs and worker ownership. Existing provider assignments are
 not broadened: Claude uses Anthropic; Codex uses OpenAI. This policy is a
 cooperative application guard, not an OS sandbox for a process holding keys.
 

@@ -28,20 +28,33 @@ class PluginSetup(unittest.TestCase):
     def test_claude_routes_one_name_and_anthropic_runtime(self):
         result = self.run_setup("claude", ["analyst"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "<analyst>\n<claude>\n")
+        self.assertEqual(result.stdout, "<analyst>\n<claude>\n<--auto-read-if-unset>\n")
 
     def test_continuous_monitoring_requires_an_explicit_supported_flag(self):
         for flag in ["--monitor", "--no-monitor"]:
             result = self.run_setup("claude", ["analyst", flag])
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout, f"<analyst>\n<claude>\n<{flag}>\n")
+            self.assertEqual(result.stdout, f"<analyst>\n<claude>\n<{flag}>\n<--auto-read-if-unset>\n")
         self.assertNotEqual(self.run_setup("claude", ["analyst", "--dispatch"]).returncode, 0)
+
+    def test_explicit_reading_choice_overrides_the_first_time_default(self):
+        for runtime,args in [("claude",["analyst","--monitor","--auto-read"]),("openai",["analyst","codex-cloud","--auto-read"])]:
+            result=self.run_setup(runtime,args)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn("<--auto-read>",result.stdout)
+            self.assertNotIn("<--auto-read-if-unset>",result.stdout)
+        for runtime,args in [("claude",["analyst","--no-auto-read"]),("openai",["analyst","codex-cloud","--no-auto-read"])]:
+            result=self.run_setup(runtime,args)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn("<--no-auto-read>",result.stdout)
+            self.assertNotIn("<--auto-read-if-unset>",result.stdout)
+        self.assertNotEqual(self.run_setup("claude",["analyst","--auto-read","--no-auto-read"]).returncode,0)
 
     def test_codex_requires_explicit_supported_coordinator(self):
         for runtime in ["codex", "codex-cloud"]:
             result = self.run_setup("openai", ["reviewer", runtime])
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout, f"<reviewer>\n<{runtime}>\n")
+            self.assertEqual(result.stdout, f"<reviewer>\n<{runtime}>\n<--auto-read-if-unset>\n")
         self.assertNotEqual(self.run_setup("openai", ["reviewer", "claude"]).returncode, 0)
         self.assertNotEqual(self.run_setup("openai", ["reviewer"]).returncode, 0)
 
@@ -57,13 +70,13 @@ class PluginSetup(unittest.TestCase):
     def test_shell_metacharacters_remain_an_argument_not_code(self):
         value = "$(echo SHOULD_NOT_RUN)"
         result = self.run_setup("claude", [value])
-        self.assertEqual(result.stdout, f"<{value}>\n<claude>\n")
+        self.assertEqual(result.stdout, f"<{value}>\n<claude>\n<--auto-read-if-unset>\n")
 
     def test_bundled_bootstraps_match_and_preserve_native_release_pin(self):
         expected = (ROOT / "plugins/claude/bootstrap/mailpqe-install.sh").read_bytes()
         self.assertEqual((ROOT / "plugins/openai/bootstrap/mailpqe-install.sh").read_bytes(), expected)
-        self.assertIn(b'https://mailpqe.tvl.tech/releases/0.6.0/native-install.sh', expected)
-        self.assertIn(b'4dbed86f6f97a5abe54480c3589a950983f7f67b17461dbfa30ab676fb62323f', expected)
+        self.assertIn(b'https://mailpqe.tvl.tech/releases/0.6.4/native-install.sh', expected)
+        self.assertIn(b'922b80cd7c1ba4b5416fee9413c56681c76d611b8544f263df660b220d7064d7', expected)
 
 
 if __name__ == "__main__":

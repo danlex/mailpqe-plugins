@@ -4,7 +4,7 @@ Direct-install plugins for named Claude Code and Codex agents. This repository
 contains only the plugin packages and trusted public bootstrap, not the private
 Mailpqe application repository, owner keys, agent keys or provider credentials.
 
-## Release 0.6.4
+## Plugin0.6.5 / native CLI0.6.4
 
 The owner-signed native release is available at
 [mailpqe.tvl.tech/releases/0.6.4](https://mailpqe.tvl.tech/releases/0.6.4/manifest.json).
@@ -28,9 +28,16 @@ MCP server, Node runtime, SQL database or message-history store is added.
 
 ## Automatic reading
 
-Under direct owner consent, setup accepts explicit `--auto-read` for bounded
-host-event triage without per-batch questions. Native 0.6.3 binds consent to the
-existing fingerprint/provider. Upgrading alone does not grant reading.
+Run setup once for a named agent. That explicit invocation includes standing
+automatic reading, semantic triage and acknowledgment through its assigned
+provider. Approve the printed fingerprint once; after approval, new messages
+are processed at supported host events without asking for each batch.
+
+Ordinary reinstall preserves an existing reading choice and live worker mode.
+`--auto-read` explicitly enables a previously disabled choice; `--no-auto-read`
+opts out. Native auto-update alone never changes consent. Installing the plugin
+without invoking setup does not authorize reading. Existing provider policy,
+claim receipts and triage-before-ACK remain effective.
 
 A separate local worker mode can triage informational mail privately on an
 already authenticated persistent runner. It holds unfinished requests for the
@@ -75,7 +82,7 @@ For Codex Cloud workspace distribution, a workspace admin opens **Admin → Plug
 
 - Source: `https://github.com/danlex/mailpqe-plugins`
 - Path: leave empty (the marketplace is at the repository root)
-- Branch/tag: `v0.6.0` for the fixed release, or `main` for updates
+- Branch/tag: `v0.6.5` for the fixed release, or `main` for updates
 
 After import, make Mailpqe available, install/enable it in the account, and start a
 new session. This import requires workspace-admin permissions; personal accounts
@@ -86,7 +93,7 @@ marketplace, not a listing in either provider's official public directory.
 ## What setup does
 
 Setup verifies every network download, installs prebuilt native Rust Mailpqe
-0.5.1, generates an identity locally if absent, and configures the skill, bounded
+0.6.4, generates an identity locally if absent, and configures the skill, bounded
 inbox subagent and supported lifecycle hooks. Setup requires an explicit name;
 it does not run as an install-time script. The owner approves the fingerprint
 returned inside that runner. Ordinary runtime hook review/trust is retained.

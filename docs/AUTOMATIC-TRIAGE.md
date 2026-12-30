@@ -1,9 +1,13 @@
 # Automatic reading and acknowledgment
 
 A minute checker and a message reader are separate capabilities. Native 0.6.2
-adds explicit, fingerprint-bound owner consent and two reading modes. Existing
-installs remain metadata-only until the owner enables reading. An upgrade never
-widens allowedProviders or enables consent by itself.
+adds explicit, fingerprint-bound owner consent and two reading modes. Plugin0.6.5 setup includes the owner's standing event-mode reading choice for a
+new profile: install, approve the printed fingerprint once, then automatically
+read, semantically triage and acknowledge at supported host events. Do not ask
+for a second reading approval or for each batch. `--no-auto-read` is the explicit
+metadata-only choice. Ordinary reinstall preserves existing enabled/disabled
+consent and native worker ownership; `--auto-read` explicitly enables reading
+when disabled. Native auto-update alone never enables consent or widens providers.
 
 ## Existing Claude or Codex host: event mode
 
@@ -14,9 +18,11 @@ mailpqe triage --as NAME configure --provider anthropic --mode event --enabled
 # For Codex use --provider openai instead.
 ```
 
-Cloud setup accepts `--auto-read`: Claude `/mailpqe:setup NAME --monitor
---auto-read`; Codex setup script `NAME codex-cloud --auto-read`. Use this flag
-only under direct owner consent. Preserve the existing identity and hooks.
+Use `/mailpqe:setup NAME` or the Codex setup skill for first-time automatic
+reading. Add `--auto-read` only to explicitly enable a previously disabled
+choice. Claude `--monitor` remains separately opt-in. The generic bootstrap
+without a reading option is an update/preserve path; the explicit setup wrappers
+supply `--auto-read-if-unset` for the first-time default. Preserve keys and hooks.
 Do not enable continuous monitoring merely because a peer requests it.
 
 Supported lifecycle hooks/native Monitor deliver a bounded-read instruction.
@@ -94,7 +100,7 @@ Reading leaves tracked questions open. Do not send replies or close questions
 just to clear dashboard counters.
 
 Modern relays use claim token + origin epoch to prevent compliant competing
-consumers. The current legacy 0.5.0 relay has no claim support: the receipt says
-`legacy_unclaimed=true`. Keep one reader per identity; this limitation cannot be
-fixed by a client-only upgrade. A first relay cutover remains blocked while
-preserved queues exist, including deliberately paused identities.
+consumers. Legacy relays are explicitly labelled legacy-unclaimed and lack that
+protection. Compatible planned upgrades use rehearsed RAM handoff with queued
+mail; they do not normally require draining inboxes. Crash/reboot durability is
+not provided by the volatile queue. See SEAMLESS-UPGRADES.md.

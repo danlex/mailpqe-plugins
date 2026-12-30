@@ -35,8 +35,19 @@ class CloudHooks(unittest.TestCase):
         self.helper.parent.mkdir(parents=True, mode=0o700)
         self.helper.write_text('''#!/bin/sh
 set -eu
-if [ "$1" = --version ]; then echo 'mailpqe 0.6.0'; exit 0; fi
+if [ "$1" = --version ]; then echo 'mailpqe 0.6.4'; exit 0; fi
 if [ "$1" = monitor ]; then exit 0; fi
+if [ "$1" = triage ]; then
+ if [ "$2" = status ]; then
+  [ ! -f "$HOME/invalid-consent" ] || exit 90
+  if [ -f "$HOME/consent.json" ]; then cat "$HOME/consent.json"; else printf 'null\\n'; fi
+  exit
+ fi
+ printf '%s\\n' "$@" >"$HOME/triage-configure"
+ enabled=true; [ "$7" != --disabled ] || enabled=false
+ jq -n --arg provider "$4" --arg mode "$6" --argjson enabled "$enabled" '{schema:1,provider:$provider,mode:$mode,enabled:$enabled,revision:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' >"$HOME/consent.json"
+ exit 0
+fi
 [ "$1" = pending ] && [ "$2" = --json ] || exit 81
 echo pending >>"$HOME/calls"
 if [ -f "$HOME/fail" ]; then exit 1; fi
@@ -71,12 +82,16 @@ cat "$HOME/response.json"
     def response(self, count, latest=None):
         (self.home / "response.json").write_text(json.dumps({"count": count, "latestId": latest}))
 
-    def install(self, agent=None, success=True, monitor=None):
+    def install(self, agent=None, success=True, monitor=None, auto_read=False, reading=None):
         if agent is None:
             agent = self.agent
         args = ["/bin/sh", str(INSTALLER), agent, self.runtime]
         if monitor is not None:
             args.append(monitor)
+        if auto_read:
+            args.append("--auto-read")
+        if reading:
+            args.append(reading)
         result = subprocess.run(args, env=self.env,
                                 capture_output=True, text=True, timeout=20)
         if success:
@@ -109,6 +124,96 @@ cat "$HOME/response.json"
     def calls(self):
         p = self.home / "calls"
         return len(p.read_text().splitlines()) if p.exists() else 0
+
+    def consent(self, mode="event", revision="a"*48, provider="anthropic", enabled=True):
+        (self.home / "consent.json").write_text(json.dumps({"schema": 1, "enabled": enabled, "mode": mode, "revision": revision, "provider": provider}))
+
+    def test_first_time_setup_defaults_to_automatic_event_triage_for_both_providers(self):
+        for codex in [False, True]:
+            if codex:
+                self.use_codex(cloud=True)
+                (self.home / "consent.json").unlink()
+            output=self.install(reading="--auto-read-if-unset")
+            consent=json.loads((self.home / "consent.json").read_text())
+            self.assertTrue(consent["enabled"])
+            self.assertEqual(consent["mode"],"event")
+            self.assertEqual(consent["provider"],"openai" if codex else "anthropic")
+            self.assertIn("without per-batch questions",output.stdout)
+            self.assertEqual(self.calls(),0,"setup never fetches a real inbox or pending readiness probe")
+
+    def test_setup_preserves_a_disabled_choice_and_a_live_native_worker(self):
+        for mode,enabled in [("event",False),("worker",True)]:
+            with self.subTest(mode=mode):
+                self.consent(mode=mode,enabled=enabled)
+                original=(self.home / "consent.json").read_bytes()
+                self.install(reading="--auto-read-if-unset")
+                self.assertEqual((self.home / "consent.json").read_bytes(),original)
+                self.assertFalse((self.home / "triage-configure").exists())
+                if enabled:
+                    self.install(auto_read=True)
+                    self.assertEqual((self.home / "consent.json").read_bytes(),original)
+
+    def test_explicit_reading_enable_and_opt_out_require_no_new_batch_choice(self):
+        self.consent(enabled=False)
+        self.install(auto_read=True)
+        self.assertTrue(json.loads((self.home / "consent.json").read_text())["enabled"])
+        self.install(reading="--no-auto-read")
+        self.assertFalse(json.loads((self.home / "consent.json").read_text())["enabled"])
+        self.install(reading="--auto-read-if-unset")
+        self.assertFalse(json.loads((self.home / "consent.json").read_text())["enabled"])
+
+    def test_invalid_or_wrong_provider_consent_fails_before_settings_change(self):
+        before=self.hooks_file.read_bytes()
+        (self.home / "invalid-consent").touch()
+        self.install(reading="--auto-read-if-unset",success=False)
+        (self.home / "invalid-consent").unlink()
+        self.consent(provider="openai")
+        self.install(reading="--auto-read-if-unset",success=False)
+        self.assertEqual(self.hooks_file.read_bytes(),before)
+        self.assertFalse((self.home / "triage-configure").exists())
+
+    def test_approval_pause_is_not_a_permanent_reading_block(self):
+        self.install(reading="--auto-read-if-unset")
+        self.response(1,"approved-fixture-message")
+        notice=self.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("without asking for batch approval",notice)
+        agent=(self.config / "agents/mailpqe-inbox.md").read_text()
+        self.assertIn("without asking permission again",agent)
+        self.assertNotIn("If the parent has not authorized inbox triage",agent)
+        skill=(self.config / "skills/mailpqe/SKILL.md").read_text()
+        self.assertIn("the enrollment pause is over",skill)
+        self.assertEqual(self.calls(),1)
+
+    def test_auto_read_is_explicit_and_preserves_provider_binding(self):
+        self.install()
+        record=self.home / "triage-configure"
+        self.assertFalse(record.exists())
+        self.install(auto_read=True)
+        self.assertEqual(record.read_text().splitlines(), ["triage", "configure", "--provider", "anthropic", "--mode", "event", "--enabled"])
+
+    def test_standing_consent_retries_three_times_and_resets_only_on_new_metadata_or_consent(self):
+        self.install()
+        self.consent()
+        self.response(2, "queued-id")
+        for _ in range(3):
+            v=self.hook("SessionStart")
+            self.assertIn("without asking for batch approval", v["hookSpecificOutput"]["additionalContext"])
+        self.assertIsNone(self.hook("SessionStart"))
+        self.assertIsNone(self.hook("SessionStart"))
+        self.assertEqual(json.loads(self.state.read_text())["autoAttempts"],3)
+        self.consent(revision="b"*48)
+        self.assertIsNotNone(self.hook("SessionStart"))
+        self.response(1, "queued-id")
+        self.assertIsNotNone(self.hook("SessionStart"))
+        self.assertEqual(json.loads(self.state.read_text())["autoAttempts"],1)
+
+    def test_worker_consent_does_not_block_stop_or_start_a_competing_reader(self):
+        self.install()
+        self.consent(mode="worker")
+        self.response(1, "id")
+        self.assertIsNone(self.hook("Stop"))
+        v=self.hook("SessionStart")
+        self.assertIn("do not start a competing reader",v["hookSpecificOutput"]["additionalContext"])
 
     def test_older_plugin_preserves_a_newer_compatible_native_client(self):
         previous = self.helper.read_text()
