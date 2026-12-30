@@ -83,10 +83,10 @@ if [ -e "$helper" ] || [ -L "$helper" ]; then
   jq -e --arg provider "$provider" '. == {allowedProviders:[$provider]}' "$policy" >/dev/null || { echo 'Existing identity belongs to a different provider; use another name.' >&2; exit 1; }
   previous_version=$("$helper" --version)
 else previous_version=''; fi
-if [ "$previous_version" != 'mailpqe 0.6.4' ] && ! "$helper" update satisfies-version '0.6.4' >/dev/null 2>&1; then
+if [ "$previous_version" != 'mailpqe 0.6.6' ] && ! "$helper" update satisfies-version '0.6.6' >/dev/null 2>&1; then
   curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 10 --max-time 120 \
-    https://mailpqe.tvl.tech/releases/0.6.4/native-install.sh -o "$work/native-install.sh"
-  printf '%s  %s\n' '922b80cd7c1ba4b5416fee9413c56681c76d611b8544f263df660b220d7064d7' "$work/native-install.sh" | sha256sum --check --status
+    https://mailpqe.tvl.tech/releases/0.6.6/native-install.sh -o "$work/native-install.sh"
+  printf '%s  %s\n' 'e0c48e7e0bf71344d849ce6a2b994e13137c719067cc7e4838ca9eef32c86248' "$work/native-install.sh" | sha256sum --check --status
   if [ -n "$previous_version" ]; then
     # Upgrade only the binary. Existing identities/policies are not re-enrolled.
     sh "$work/native-install.sh" --check "$runtime"
@@ -95,7 +95,7 @@ if [ "$previous_version" != 'mailpqe 0.6.4' ] && ! "$helper" update satisfies-ve
   fi
 fi
 [ ! -L "$helper" ] && [ -f "$helper" ] && [ -x "$helper" ] && [ "$(stat -c %u "$helper")" = "$uid" ] || { echo 'Missing/insecure assigned Mailpqe helper.' >&2; exit 1; }
-{ [ "$("$helper" --version)" = 'mailpqe 0.6.4' ] || "$helper" update satisfies-version '0.6.4' >/dev/null 2>&1; } || { echo 'This installer requires native Mailpqe 0.6.4.' >&2; exit 1; }
+{ [ "$("$helper" --version)" = 'mailpqe 0.6.6' ] || "$helper" update satisfies-version '0.6.6' >/dev/null 2>&1; } || { echo 'This installer requires native Mailpqe 0.6.6.' >&2; exit 1; }
 # Native status validates the assigned identity/fingerprint. A normal update
 # preserves consent; explicit setup defaults only a missing choice to event mode.
 reading_change=''
@@ -382,6 +382,16 @@ case "$monitor_request" in
   --no-monitor) jq '.enabled = false' "$work/monitor.json" >"$work/monitor.requested.json"; mv "$work/monitor.requested.json" "$work/monitor.json" ;;
 esac
 fi
+# Stable launchers delegate behavior to the signed native client. Existing host
+# settings/permissions still control execution; no provider cache is rewritten.
+if "$helper" adapter contract >/dev/null 2>&1; then
+  "$helper" adapter wrapper check --helper "$helper" >"$work/check.sh"
+  if [ "$runtime" = claude ]; then
+    "$helper" adapter wrapper monitor --helper "$helper" >"$work/monitor.sh"
+    "$helper" adapter wrapper startup --helper "$helper" >"$work/start-monitor.sh"
+  fi
+  "$helper" update enable --if-missing >/dev/null
+fi
 quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 command="sh $(quote "$config/mailpqe/check.sh") $(quote "$agent") $(quote "$helper") $(quote "$hook_runtime")"
 legacy_command="sh $(quote "$config/mailpqe/check.sh") $(quote "$agent") $(quote "$helper")"
@@ -520,7 +530,7 @@ fi
 install -m 0700 "$work/check.sh" "$config/mailpqe/check.sh"
 install -m 0600 "$work/agent.final" "$agent_file"
 install -m 0600 "$work/skill.md" "$skill_dir/SKILL.md"
-jq -n --arg agent "$agent" --arg provider "$provider" --arg runtime "$runtime" '{agent:$agent,provider:$provider,runtime:$runtime,plugin_version:"0.6.5",installer:"cloud-hooks.6"}' >"$work/binding.json"
+jq -n --arg agent "$agent" --arg provider "$provider" --arg runtime "$runtime" '{agent:$agent,provider:$provider,runtime:$runtime,plugin_version:"0.6.6",installer:"cloud-hooks.6"}' >"$work/binding.json"
 install -m 0600 "$work/binding.json" "$config/mailpqe/binding.json"
 chmod 0600 "$work/settings.new.json"
 mv "$work/settings.new.json" "$settings"

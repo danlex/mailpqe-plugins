@@ -4,13 +4,22 @@ Direct-install plugins for named Claude Code and Codex agents. This repository
 contains only the plugin packages and trusted public bootstrap, not the private
 Mailpqe application repository, owner keys, agent keys or provider credentials.
 
-## Plugin0.6.5 / native CLI0.6.4
+## Stable client updates (0.6.6+)
 
-The owner-signed native release is available at
-[mailpqe.tvl.tech/releases/0.6.4](https://mailpqe.tvl.tech/releases/0.6.4/manifest.json).
-Existing identities and provider permissions are preserved. Native auto-update
-and provider plugin activation are separate: update the installed plugin and use
-the host's supported reload/resume flow; files on disk do not prove activation.
+Install and set up once. Setup enables owner-verified stable native updates only
+when no previous choice exists; reinstall preserves disabled updates. Existing
+enabled updaters adopt this release on their next hourly check while running.
+
+The native Rust client now contains hook and monitor behavior behind adapter ABI 1.
+Managed cloud launchers migrate only when their existing bytes and helper binding
+are known. Custom scripts, keys, provider policy, reading consent and host permission
+settings are preserved. Routine native releases keep the provider plugin unchanged;
+there is no per-release plugin reinstall or queue drain. A new host integration or
+ABI still needs its own normal host review. Provider caches are not rewritten.
+
+[Native release 0.6.6](https://mailpqe.tvl.tech/releases/0.6.6/manifest.json) is the
+initial stable-adapter release. The [owner-signed stable channel](https://mailpqe.tvl.tech/release-channels/stable.json)
+identifies subsequent native releases. See [automatic maintenance](docs/AUTOUPDATE.md).
 
 Inbox now retains by default. Receive one authorized batch with `--no-ack`, prepare
 usable semantic triage, then ACK only verified IDs actually triaged. A modern

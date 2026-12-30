@@ -75,8 +75,8 @@ class PluginSetup(unittest.TestCase):
     def test_bundled_bootstraps_match_and_preserve_native_release_pin(self):
         expected = (ROOT / "plugins/claude/bootstrap/mailpqe-install.sh").read_bytes()
         self.assertEqual((ROOT / "plugins/openai/bootstrap/mailpqe-install.sh").read_bytes(), expected)
-        self.assertIn(b'https://mailpqe.tvl.tech/releases/0.6.4/native-install.sh', expected)
-        self.assertIn(b'922b80cd7c1ba4b5416fee9413c56681c76d611b8544f263df660b220d7064d7', expected)
+        self.assertIn(b'https://mailpqe.tvl.tech/releases/0.6.6/native-install.sh', expected)
+        self.assertIn(b'e0c48e7e0bf71344d849ce6a2b994e13137c719067cc7e4838ca9eef32c86248', expected)
 
 
 if __name__ == "__main__":

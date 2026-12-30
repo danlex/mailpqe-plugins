@@ -35,7 +35,7 @@ class CloudHooks(unittest.TestCase):
         self.helper.parent.mkdir(parents=True, mode=0o700)
         self.helper.write_text('''#!/bin/sh
 set -eu
-if [ "$1" = --version ]; then echo 'mailpqe 0.6.4'; exit 0; fi
+if [ "$1" = --version ]; then echo 'mailpqe 0.6.6'; exit 0; fi
 if [ "$1" = monitor ]; then exit 0; fi
 if [ "$1" = triage ]; then
  if [ "$2" = status ]; then
@@ -127,6 +127,23 @@ cat "$HOME/response.json"
 
     def consent(self, mode="event", revision="a"*48, provider="anthropic", enabled=True):
         (self.home / "consent.json").write_text(json.dumps({"schema": 1, "enabled": enabled, "mode": mode, "revision": revision, "provider": provider}))
+
+    def test_native_adapter_install_uses_stable_launchers_and_preserving_update_setup(self):
+        native='''
+if [ "${1:-} ${2:-}" = 'adapter contract' ]; then echo '{"adapter_abi":1}'; exit; fi
+if [ "${1:-} ${2:-}" = 'adapter wrapper' ]; then printf '#!/bin/sh\\n# compiled native adapter: %s\\n' "$3"; exit; fi
+if [ "${1:-} ${2:-}" = 'update enable' ]; then printf '%s\\n' "$*" >"$HOME/update-setup"; exit; fi
+'''
+        self.helper.write_text(self.helper.read_text().replace('set -eu\n','set -eu\n'+native,1))
+        self.install()
+        for name,action in [('check.sh','check'),('monitor.sh','monitor'),('start-monitor.sh','startup')]:
+            text=(self.config/'mailpqe'/name).read_text()
+            self.assertIn('compiled native adapter: '+action,text)
+            self.assertNotIn('curl',text)
+        self.assertEqual((self.home/'update-setup').read_text().strip(),'update enable --if-missing')
+        settings=json.loads(self.hooks_file.read_text())
+        self.assertEqual(settings['permissions'],self.original['permissions'])
+        self.assertEqual(self.calls(),0)
 
     def test_first_time_setup_defaults_to_automatic_event_triage_for_both_providers(self):
         for codex in [False, True]:
